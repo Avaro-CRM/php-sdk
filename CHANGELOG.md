@@ -6,6 +6,25 @@ version per version of the API.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-28
+
+### Added
+
+- External tags for tag fields that the client's system fills, e.g. the
+  trades of a platform: `Company\ExternalTag($externalId, $title)` links a
+  tag by its ID in that system, so a new title renames it and the tag keeps
+  its Avaro ID.
+- `AddressData::externalTags($field, $title, $tags)` replaces the
+  address's tags in the field on `provision()`. Avaro finds the field by
+  `$field`, a key per system such as `Trades`; the first time it adopts the
+  one tag field titled `$title` or creates it. Missing tags are created,
+  changed titles renamed; `[]` removes all tags of the address there.
+- `company()->addresses()->syncExternalTags($system, $field, $title, $tags)`
+  aligns the field's tag list with all tags of the system: creates and
+  renames tags and removes the system's tags missing from `$tags` from the
+  field and every address. Tags without an ID of the system stay untouched.
+  Conflicts carry the slugs `field-ambiguous`, `field-not-tags` and `busy`.
+
 ## [1.4.0] - 2026-11-28
 
 ### Added

@@ -1,0 +1,11 @@
+{
+    "id": "12",
+    "title": "Gewerke",
+    "type": "Tags",
+    "key": "Trades",
+    "removed": 1,
+    "tags": [
+        {"id": "3101", "externalId": "01JD8Q3W5Z7Y9X1V3T5R7P9N2K", "title": "Heizung"},
+        {"id": "3100", "externalId": "01JD8Q3W5Z7Y9X1V3T5R7P9N1M", "title": "Sanitär"}
+    ]
+}

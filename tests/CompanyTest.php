@@ -15,10 +15,12 @@ use Avaro\Sdk\Company\AddressChanges;
 use Avaro\Sdk\Company\Address;
 use Avaro\Sdk\Company\AddressData;
 use Avaro\Sdk\Company\ContactData;
+use Avaro\Sdk\Company\ExternalTag;
 use Avaro\Sdk\Company\User;
 use Avaro\Sdk\Company\UserProfile;
 use Avaro\Sdk\Exception\Conflict;
 use Avaro\Sdk\Exception\Forbidden;
+use Avaro\Sdk\Exception\ValidationFailed;
 use Avaro\Sdk\Exception\UserLinkRejected;
 use Avaro\Sdk\Exception\UserLinkRequested;
 use Avaro\Sdk\Tests\Support\Fixtures;
@@ -201,6 +203,70 @@ final class CompanyTest extends TestCase
 
         $addresses->update('ExamplePlatform', 'c-1', AddressChanges::new());
         self::assertSame('[]', (string) $this->http->last()->getBody(), 'No changes: the address as it is.');
+    }
+
+    public function testExternalTagsAreSentWithTheAddressAndReplaceThoseOfTheField(): void
+    {
+        $this->http->answer(200, Fixtures::load('company-address'));
+        $data = AddressData::named('Muster Bau GmbH')
+            ->externalTags('Trades', 'Gewerke', [new ExternalTag('01JD8Q3W5Z7Y9X1V3T5R7P9N1M', 'Sanitär')])
+            ->email('info@muster-bau.example')
+            ->externalTags('Sizes', 'Größe', [])
+            ->externalTags('Trades', 'Gewerke', [new ExternalTag('01JD8Q3W5Z7Y9X1V3T5R7P9N1M', 'Sanitär'), new ExternalTag('01JD8Q3W5Z7Y9X1V3T5R7P9N2K', 'Heizung')]);
+
+        $this->avaro()->company()->addresses()->provision('ExamplePlatform', '01HXB0COMPANY0000000000000', $data);
+        self::assertSame('PUT', $this->http->last()->getMethod());
+        self::assertSame([
+            'name' => 'Muster Bau GmbH',
+            'email' => 'info@muster-bau.example',
+            'externalTags' => [
+                ['field' => 'Trades', 'title' => 'Gewerke', 'tags' => [
+                    ['externalId' => '01JD8Q3W5Z7Y9X1V3T5R7P9N1M', 'title' => 'Sanitär'],
+                    ['externalId' => '01JD8Q3W5Z7Y9X1V3T5R7P9N2K', 'title' => 'Heizung'],
+                ]],
+                ['field' => 'Sizes', 'title' => 'Größe', 'tags' => []],
+            ],
+        ], $this->http->lastJson(), 'The same field again replaces its tags; an empty list removes all.');
+        self::assertArrayNotHasKey('externalTags', AddressData::named('X')->email(null)->toArray(), 'Without external tags the field is left out.');
+        self::assertSame(['name' => 'X', 'phone' => '1', 'externalTags' => [['field' => 'Trades', 'title' => 'Gewerke', 'tags' => []]]],
+            AddressData::named('X')->externalTags('Trades', 'Gewerke', [])->phone('1')->toArray(), 'Other fields keep the tags.');
+
+        $this->expectException(\TypeError::class);
+        AddressData::named('X')->externalTags('Trades', 'Gewerke', [['externalId' => 'a', 'title' => 'b']]); // @phpstan-ignore argument.type
+    }
+
+    public function testTheTagListOfAFieldIsAligned(): void
+    {
+        $this->http->answer(200, Fixtures::load('company-external-tag-field'));
+        $tags = [new ExternalTag('01JD8Q3W5Z7Y9X1V3T5R7P9N1M', 'Sanitär'), new ExternalTag('01JD8Q3W5Z7Y9X1V3T5R7P9N2K', 'Heizung')];
+
+        $this->avaro()->company()->addresses()->syncExternalTags('ExamplePlatform', 'Trades', 'Gewerke', $tags);
+        self::assertSame(['PUT', 'https://app.avaro.test/rest/v3/company/address-fields/by-external-id/ExamplePlatform/Trades/tags'], [$this->http->last()->getMethod(), (string) $this->http->last()->getUri()]);
+        self::assertSame(['title' => 'Gewerke', 'tags' => [['externalId' => '01JD8Q3W5Z7Y9X1V3T5R7P9N1M', 'title' => 'Sanitär'], ['externalId' => '01JD8Q3W5Z7Y9X1V3T5R7P9N2K', 'title' => 'Heizung']]], $this->http->lastJson());
+    }
+
+    public function testATagListIsRefusedWithAPointerPerTagOrAConflict(): void
+    {
+        $this->http
+            ->answer(422, ['type' => 'https://app.avaro.test/rest/v3/problems/validation-failed', 'title' => 'The request is invalid.', 'status' => 422,
+                'errors' => [['pointer' => '/tags/1/externalId', 'detail' => 'Send each tag once.', 'code' => 'Duplicate']]])
+            ->answer(409, ['type' => 'https://app.avaro.test/rest/v3/problems/field-ambiguous', 'title' => 'Conflict', 'status' => 409]);
+        $addresses = $this->avaro()->company()->addresses();
+        $twice = [new ExternalTag('t-1', 'Sanitär'), new ExternalTag('t-1', 'Heizung')];
+
+        try {
+            $addresses->syncExternalTags('ExamplePlatform', 'Trades', 'Gewerke', $twice);
+            self::fail('No exception.');
+        } catch (ValidationFailed $error) {
+            self::assertSame(['/tags/1/externalId'], array_map(fn($field) => $field->pointer, $error->errors));
+        }
+
+        try {
+            $addresses->syncExternalTags('ExamplePlatform', 'Trades', 'Gewerke', []);
+            self::fail('No exception.');
+        } catch (Conflict $error) {
+            self::assertSame('field-ambiguous', $error->slug());
+        }
     }
 
     public function testAnAmbiguousCustomerNumberIsRefused(): void

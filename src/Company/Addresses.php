@@ -15,7 +15,9 @@ use Avaro\Sdk\Http\Resource;
  * the ID, else links the one address with the customer number, else
  * creates a company; then writes the fields set. Calling it again changes
  * nothing more. Afterwards todos find the address by the same reference.
- * provisionContact() does the same for the contact persons of a company.
+ * provisionContact() does the same for the contact persons of a company;
+ * syncExternalTags() aligns the tag list of a tag field the client's system
+ * fills.
  */
 final class Addresses extends Resource
 {
@@ -91,7 +93,8 @@ final class Addresses extends Resource
 
     /**
      * @throws \Avaro\Sdk\Exception\Conflict         with slug customer-number-ambiguous, customer-number-taken,
-     *                                               address-linked-elsewhere, address-deleted, address-missing or busy
+     *                                               address-linked-elsewhere, address-deleted, address-missing or busy;
+     *                                               with external tags also field-ambiguous or field-not-tags
      * @throws \Avaro\Sdk\Exception\Forbidden        when system is not the client's external system or the client acts as no Avaro user
      * @throws \Avaro\Sdk\Exception\ValidationFailed
      */
@@ -124,6 +127,32 @@ final class Addresses extends Resource
         $path = self::path($system, $addressExternalId) . '/contacts/by-external-id/' . self::segment($system) . '/' . self::segment($contactExternalId);
 
         return AddressContact::fromData($this->transport->send('PUT', $path, json: $data->toArray())->data());
+    }
+
+    /**
+     * Aligns the tag list of a tag field that the client's system fills
+     * with all of the system's tags, e.g. every trade of the platform:
+     * finds the field by $field (the same key as in
+     * AddressData::externalTags()), the first time adopts the one tag field
+     * titled $title or creates it; creates missing tags and renames tags
+     * whose title changed (the tag keeps its Avaro ID). A tag of the system
+     * missing from $tags is removed everywhere, from all addresses too.
+     * Tags without an ID of the system, e.g. created in Avaro, are left
+     * untouched. system must be the client's external system; the client
+     * needs company.addresses:write and an Avaro user.
+     *
+     * @param list<ExternalTag> $tags each external ID once
+     *
+     * @throws \Avaro\Sdk\Exception\Conflict         with slug field-ambiguous (several tag fields have the title),
+     *                                               field-not-tags (the title or key belongs to a field of another type) or busy (try again)
+     * @throws \Avaro\Sdk\Exception\Forbidden        with slug foreign-system, external-system-required, client-user-required or missing-scope
+     * @throws \Avaro\Sdk\Exception\ValidationFailed with a pointer per tag, e.g. /tags/3/title
+     */
+    public function syncExternalTags(string $system, string $field, string $title, array $tags): void
+    {
+        $list = array_map(fn(ExternalTag $tag): array => $tag->toArray(), $tags);
+
+        $this->transport->send('PUT', '/company/address-fields/by-external-id/' . self::segment($system) . '/' . self::segment($field) . '/tags', json: ['title' => $title, 'tags' => $list]);
     }
 
     /** @return array<string, string> */

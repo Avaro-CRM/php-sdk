@@ -287,6 +287,31 @@ $avaro->asUser($userId)->company()->addresses()->update('ExamplePlatform', $comp
     ->clear($employeesId));
 ```
 
+### Tag fields the client's system fills
+
+A system that owns a classification, e.g. the trades of a platform, fills
+a tag field of its companies; sales then segments by these tags in Avaro.
+Each tag carries its ID in the client's system, so a new title renames
+the tag and segments on it stay valid. `externalTags()` replaces the
+company's tags in the field with every `provision()`, also when they were
+changed in Avaro. `syncExternalTags()` aligns the field's list with all
+tags of the system: new ones are created, titles updated, and tags the
+system no longer has are removed from the field and from every company.
+Tags created in Avaro without an ID of the system stay as they are.
+
+```php
+use Avaro\Sdk\Company\{AddressData, ExternalTag};
+
+$trades = array_map(fn($trade) => new ExternalTag($trade->publicId, $trade->title), $company->trades);
+
+// The field is found by its key Trades; the first time Avaro adopts the tag field "Gewerke" or creates it.
+$avaro->company()->addresses()->provision('ExamplePlatform', $companyId, AddressData::named($name)
+    ->externalTags('Trades', 'Gewerke', $trades));
+
+// After a trade was added, renamed or deleted on the platform, and once a day as a safety net.
+$avaro->company()->addresses()->syncExternalTags('ExamplePlatform', 'Trades', 'Gewerke', $allTrades);
+```
+
 ### Contact persons of a company
 
 With `contacts: true`, `get()` also reads the company's contact persons
