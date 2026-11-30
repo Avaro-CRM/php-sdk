@@ -343,6 +343,7 @@ $addresses = $avaro->company()->addresses();
 try {
     $contact = $addresses->provisionContact('ExamplePlatform', $companyId, $platformUserId, ContactData::link($match->id));
     $contact = $addresses->provisionContact('ExamplePlatform', $companyId, $otherUserId, ContactData::named('Erika', 'Muster')
+        ->position('Geschäftsführung')
         ->email('erika@muster-bau.example')
         ->mobile('+49 170 1234567'));
 } catch (Conflict $error) {

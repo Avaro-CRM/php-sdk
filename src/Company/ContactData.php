@@ -13,7 +13,7 @@ namespace Avaro\Sdk\Company;
  * link() names an existing contact person of the address by its Avaro ID
  * (AddressContact::$id); none of its fields is changed. named() describes
  * a new one: it needs a first or last name or an email; email, phone and
- * mobile become its primary contact fields.
+ * mobile become its primary contact fields; position is the job position.
  *
  *     $data = ContactData::named('Erika', 'Muster')->title('Dr.')->email('erika@muster-bau.example');
  *     $data = ContactData::link($contact->id);
@@ -39,6 +39,12 @@ final class ContactData
     public function title(?string $title): self
     {
         return $this->with('title', $title);
+    }
+
+    /** Job position, e.g. Geschäftsführung */
+    public function position(?string $position): self
+    {
+        return $this->with('position', $position);
     }
 
     public function email(?string $email): self

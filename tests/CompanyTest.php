@@ -284,12 +284,12 @@ final class CompanyTest extends TestCase
     public function testAContactIsCreatedFromItsDataAndCarriesItsExternalId(): void
     {
         $this->http->answer(201, Fixtures::load('company-address-contact'));
-        $data = ContactData::named('Erika', 'Muster')->title('Dr.')->email('erika@muster-bau.example')->mobile('+49 170 1234567')->phone(null);
+        $data = ContactData::named('Erika', 'Muster')->title('Dr.')->position('Geschäftsführung')->email('erika@muster-bau.example')->mobile('+49 170 1234567')->phone(null);
 
         $contact = $this->avaro()->company()->addresses()->provisionContact('ExamplePlatform', '01HXB0COMPANY0000000000000', '01HXC0USER0000000000000000', $data);
         self::assertSame(['PUT', 'https://app.avaro.test/rest/v3/company/addresses/by-external-id/ExamplePlatform/01HXB0COMPANY0000000000000/contacts/by-external-id/ExamplePlatform/01HXC0USER0000000000000000'],
             [$this->http->last()->getMethod(), (string) $this->http->last()->getUri()]);
-        self::assertSame(['phone' => null, 'mobile' => '+49 170 1234567', 'email' => 'erika@muster-bau.example', 'title' => 'Dr.', 'firstName' => 'Erika', 'lastName' => 'Muster'], $this->http->lastJson());
+        self::assertSame(['phone' => null, 'mobile' => '+49 170 1234567', 'email' => 'erika@muster-bau.example', 'position' => 'Geschäftsführung', 'title' => 'Dr.', 'firstName' => 'Erika', 'lastName' => 'Muster'], $this->http->lastJson());
         self::assertSame(['01JCZ3W9Y8X7V6T5S4R3Q2P1N0', '01HXC0USER0000000000000000', 'Erika Muster', 'erika@muster-bau.example', '+49 170 1234567'],
             [$contact->id, $contact->externalId, $contact->name(), $contact->email(), $contact->phone()]);
     }
