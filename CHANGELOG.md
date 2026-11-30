@@ -6,6 +6,8 @@ version per version of the API.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-11-30
+
 ### Added
 
 - `ContactData::position()` sets the job position of a contact person
