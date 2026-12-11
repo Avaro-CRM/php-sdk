@@ -20,6 +20,7 @@ final class Product
      * @param list<string> $categories IDs
      * @param list<string> $tags       Tags of the product, e.g. "startseite"
      * @param list<Image>  $images
+     * @param VoucherOffer|null $voucher set when the product is a value voucher
      */
     public function __construct(
         public readonly string $id,
@@ -39,12 +40,14 @@ final class Product
         public readonly int|float $quantityStep,
         public readonly ?DateTimeImmutable $updatedAt,
         public readonly array $tags = [],
+        public readonly ?VoucherOffer $voucher = null,
     ) {}
 
     public static function fromData(Data $data): self
     {
         $image = $data->optData('image');
         $price = $data->optData('price');
+        $voucher = $data->optData('voucher');
 
         return new self(
             $data->string('id'),
@@ -64,6 +67,7 @@ final class Product
             $data->number('quantityStep'),
             $data->optDateTime('updatedAt'),
             $data->strings('tags'),
+            null === $voucher ? null : VoucherOffer::fromData($voucher),
         );
     }
 }

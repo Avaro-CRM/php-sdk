@@ -12,7 +12,8 @@ use Avaro\Sdk\Model\Data;
 
 /**
  * The settings of the shop channel. With `pricesPublic`, guests without a
- * customer token get prices too.
+ * customer token get prices too; with `guestOrders` they quote and order
+ * with their address as customer.
  */
 final class Channel
 {
@@ -29,6 +30,7 @@ final class Channel
         public readonly ?int $minimumOrderNet,
         public readonly array $legal,
         public readonly bool $pricesPublic = false,
+        public readonly bool $guestOrders = false,
     ) {}
 
     public static function fromData(Data $data): self
@@ -42,6 +44,7 @@ final class Channel
             $data->optData('minimumOrder')?->int('net'),
             array_map(LegalText::fromData(...), $data->list('legal')),
             $data->bool('pricesPublic', false),
+            $data->bool('guestOrders', false),
         );
     }
 }

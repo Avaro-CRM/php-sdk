@@ -19,6 +19,7 @@ use Avaro\Sdk\Exception\NotBookable;
 use Avaro\Sdk\Exception\NotFound;
 use Avaro\Sdk\Exception\PreconditionFailed;
 use Avaro\Sdk\Exception\Problem;
+use Avaro\Sdk\Exception\PaymentNotCompleted;
 use Avaro\Sdk\Exception\QuoteInvalid;
 use Avaro\Sdk\Exception\ServerError;
 use Avaro\Sdk\Exception\SoldOut;
@@ -32,6 +33,7 @@ use Avaro\Sdk\Exception\ValidationFailed;
 use Avaro\Sdk\Events\Event;
 use Avaro\Sdk\Hotel\Quote as StayQuote;
 use Avaro\Sdk\Model\Data;
+use Avaro\Sdk\Shop\Payment;
 use Avaro\Sdk\Shop\Quote;
 use Throwable;
 
@@ -114,10 +116,22 @@ final class Errors
             'sold-out' => new SoldOut($problem, event: $event),
             'not-bookable' => new NotBookable($problem, event: $event),
             'idempotency-conflict' => new IdempotencyConflict($problem, $quote, $stayQuote),
+            'payment-not-completed' => new PaymentNotCompleted($problem, self::payment($data)),
             'user-link-requested' => new UserLinkRequested($problem),
             'user-link-rejected' => new UserLinkRejected($problem),
             default => new Conflict($problem, $quote, $stayQuote, $event),
         };
+    }
+
+    private static function payment(Data $data): ?Payment
+    {
+        try {
+            $payment = $data->optData('payment');
+
+            return null === $payment ? null : Payment::fromData($payment);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**

@@ -10,6 +10,9 @@ namespace Avaro\Sdk\Shop;
 
 /**
  * An order; expectedGross is the gross total the customer saw, in cents.
+ * Without a customer token the channel must allow guest orders and
+ * customer names the buyer. An online payment method needs returnUrl and
+ * cancelUrl, HTTPS links on a host registered at the client.
  */
 final class OrderRequest
 {
@@ -26,6 +29,9 @@ final class OrderRequest
         public readonly ?string $deliveryAddressId = null,
         public readonly ?string $reference = null,
         public readonly ?string $comment = null,
+        public readonly ?GuestCustomer $customer = null,
+        public readonly ?string $returnUrl = null,
+        public readonly ?string $cancelUrl = null,
     ) {}
 
     /**
@@ -42,6 +48,8 @@ final class OrderRequest
             'comment' => $this->comment,
             'consents' => array_map(static fn(Consent $consent): array => ['key' => $consent->key, 'version' => $consent->version], $this->consents),
             'expectedTotal' => ['gross' => $this->expectedGross],
-        ];
+        ] + (null === $this->customer ? [] : ['customer' => $this->customer->toArray()])
+            + (null === $this->returnUrl ? [] : ['returnUrl' => $this->returnUrl])
+            + (null === $this->cancelUrl ? [] : ['cancelUrl' => $this->cancelUrl]);
     }
 }

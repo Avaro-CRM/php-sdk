@@ -1,0 +1,5 @@
+{
+    "id": "01JC90A1B2C3D4E5F6G7H8J9K0", "number": "A-2026-0816", "status": "Created", "currency": "EUR",
+    "total": {"net": 10504, "tax": 1996, "gross": 12500}, "reference": null, "createdAt": "2026-12-11T10:00:00Z",
+    "payment": {"method": "Paypal", "status": "Pending", "redirectUrl": "https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T", "instructions": null, "reference": null}
+}

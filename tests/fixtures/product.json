@@ -11,5 +11,6 @@
     "unit": "EA",
     "minQuantity": 6,
     "quantityStep": 6,
-    "updatedAt": "2026-11-06T09:30:00Z"
+    "updatedAt": "2026-11-06T09:30:00Z",
+    "voucher": null
 }

@@ -13,7 +13,8 @@ use Avaro\Sdk\Orders\OrderSummary;
 use InvalidArgumentException;
 
 /**
- * Places orders for the signed-in customer.
+ * Places orders for the signed-in customer, or for a guest when the
+ * channel allows guest orders, and completes their online payments.
  */
 final class ShopOrders extends Resource
 {
@@ -25,7 +26,8 @@ final class ShopOrders extends Resource
      * @throws \Avaro\Sdk\Exception\TotalChanged        with the new quote
      * @throws \Avaro\Sdk\Exception\QuoteInvalid        with the quote and its problems
      * @throws \Avaro\Sdk\Exception\IdempotencyConflict
-     * @throws \Avaro\Sdk\Exception\ValidationFailed    e.g. ConsentMissing, NotAllowed
+     * @throws \Avaro\Sdk\Exception\ValidationFailed    e.g. ConsentMissing, NotAllowed, a missing customer of a guest
+     * @throws \Avaro\Sdk\Exception\Unauthorized        without a customer token on a channel without guest orders
      */
     public function place(OrderRequest $order, string $idempotencyKey): PlacedOrder
     {
@@ -33,8 +35,32 @@ final class ShopOrders extends Resource
             throw new InvalidArgumentException('An idempotency key is printable ASCII with 8 to 128 characters.');
         }
 
-        $result = $this->transport->send('POST', '/shop/orders', json: $order->toArray(), headers: ['Idempotency-Key' => $idempotencyKey], customerToken: $this->customer());
+        $result = $this->transport->send('POST', '/shop/orders', json: $order->toArray(), headers: ['Idempotency-Key' => $idempotencyKey], customerToken: $this->customerToken);
 
-        return new PlacedOrder(OrderSummary::fromData($result->data()), 200 === $result->status);
+        return new PlacedOrder(OrderSummary::fromData($result->data()), 200 === $result->status, Payment::fromData($result->data()->data('payment')));
+    }
+
+    /**
+     * The payment of an order this client placed.
+     *
+     * @param string $orderId the order's public ID
+     */
+    public function payment(string $orderId): Payment
+    {
+        return Payment::fromData($this->transport->send('GET', '/shop/orders/' . self::segment($orderId) . '/payment')->data());
+    }
+
+    /**
+     * Captures an online payment after the customer came back from the
+     * provider; input is what the provider appended to the return URL.
+     * A paid order answers Paid again.
+     *
+     * @param array<string, string> $input
+     *
+     * @throws \Avaro\Sdk\Exception\PaymentNotCompleted not approved yet, or the provider failed
+     */
+    public function completePayment(string $orderId, array $input = []): Payment
+    {
+        return Payment::fromData($this->transport->send('POST', '/shop/orders/' . self::segment($orderId) . '/payment/complete', json: $input)->data());
     }
 }

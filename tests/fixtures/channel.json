@@ -4,10 +4,30 @@
     "priceDisplay": "Net",
     "catalogPublic": true,
     "pricesPublic": false,
-    "paymentMethods": [{"key": "Invoice", "title": "Rechnung"}],
-    "minimumOrder": {"net": 15000},
+    "paymentMethods": [
+        {
+            "key": "Invoice",
+            "title": "Rechnung",
+            "online": false
+        }
+    ],
+    "minimumOrder": {
+        "net": 15000
+    },
     "legal": [
-        {"key": "Terms", "title": "AGB", "version": "2026-10-01", "url": "https://example.test/agb", "required": true},
-        {"key": "Privacy", "title": "Datenschutz", "version": "2026-09-01", "url": "https://example.test/datenschutz"}
-    ]
+        {
+            "key": "Terms",
+            "title": "AGB",
+            "version": "2026-10-01",
+            "url": "https://example.test/agb",
+            "required": true
+        },
+        {
+            "key": "Privacy",
+            "title": "Datenschutz",
+            "version": "2026-09-01",
+            "url": "https://example.test/datenschutz"
+        }
+    ],
+    "guestOrders": false
 }

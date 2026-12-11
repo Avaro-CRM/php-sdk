@@ -28,6 +28,7 @@ final class QuoteLine
         public readonly ?UnitPrice $unit,
         public readonly ?Totals $total,
         public readonly array $problems,
+        public readonly ?int $amount = null,
     ) {}
 
     public static function fromData(Data $data): self
@@ -43,6 +44,7 @@ final class QuoteLine
             null === $unit ? null : UnitPrice::fromData($unit),
             null === $total ? null : Totals::fromData($total),
             $data->strings('problems'),
+            $data->optInt('amount'),
         );
     }
 }

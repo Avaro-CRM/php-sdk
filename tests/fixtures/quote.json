@@ -13,7 +13,7 @@
     ],
     "shippingMethod": "OwnDelivery",
     "shipping": {"net": 0, "tax": 0, "gross": 0},
-    "paymentMethods": [{"key": "Invoice", "title": "Rechnung"}],
+    "paymentMethods": [{"key": "Invoice", "title": "Rechnung", "online": false}],
     "taxes": [{"rate": "7.00", "net": 14940, "tax": 1046}],
     "total": {"net": 14940, "tax": 1046, "gross": 15986},
     "minimumOrder": {"net": 15000, "reached": false, "missing": 60},

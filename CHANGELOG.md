@@ -6,6 +6,17 @@ version per version of the API.
 
 ## [Unreleased]
 
+### Added
+
+- Guest orders: `Quotes::create()` and `ShopOrders::place()` work without
+  `withCustomer()` on a channel with `Channel::$guestOrders`; the order
+  carries a `GuestCustomer`.
+- Vouchers: `Product::$voucher` (`VoucherOffer`) and `Line::$amount`, the
+  face value in gross cents; `QuoteLine::$amount`.
+- Online payment: `PaymentMethod::$online`, `OrderRequest::$returnUrl`
+  and `$cancelUrl`, `PlacedOrder::$payment`, `ShopOrders::payment()` and
+  `completePayment()`, the exception `PaymentNotCompleted`.
+
 ## [1.6.0] - 2026-11-30
 
 ### Added

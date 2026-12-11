@@ -1,0 +1,13 @@
+{
+    "id": "500", "slug": "wertgutschein-500", "sku": "G-1", "gtin": null,
+    "title": "Wertgutschein", "shortDescription": null, "categories": [], "tags": [],
+    "image": null,
+    "availability": {"status": "Available", "orderable": true, "deliveryTime": null},
+    "description": null,
+    "images": [],
+    "unit": "EA",
+    "minQuantity": 1,
+    "quantityStep": 1,
+    "updatedAt": "2026-12-01T09:30:00Z",
+    "voucher": {"amounts": [2500, 5000, 10000], "free": true, "min": 1000, "max": 50000}
+}

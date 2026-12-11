@@ -91,6 +91,15 @@ if ($quote->valid) {
 Avaro calculates every price, tax and total; send the gross total the
 customer saw as `expectedGross`, and nothing is ordered if it changed.
 
+A channel with `$channel->guestOrders` quotes and orders without
+`withCustomer()`; the order then carries a `GuestCustomer`. A product
+with `$product->voucher` is a value voucher: its `Line` carries the
+`amount` in gross cents. A payment method with `online` needs
+`returnUrl` and `cancelUrl` on the order; send the customer to
+`$placed->payment->redirectUrl` and call
+`$orders->completePayment($placed->order->id, $_GET)` when they come
+back. `PaymentNotCompleted` means the provider has not approved yet.
+
 ## Catalog sync
 
 ```php

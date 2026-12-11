@@ -10,19 +10,20 @@ namespace Avaro\Sdk\Tests;
 
 use Avaro\Sdk\Exception\Gone;
 use Avaro\Sdk\Exception\NotFound;
+use Avaro\Sdk\Exception\PaymentNotCompleted;
 use Avaro\Sdk\Exception\QuoteInvalid;
 use Avaro\Sdk\Exception\TotalChanged;
 use Avaro\Sdk\Exception\ValidationFailed;
 use Avaro\Sdk\Shop\AvailabilityStatus;
 use Avaro\Sdk\Shop\CatalogEntry;
 use Avaro\Sdk\Shop\Consent;
+use Avaro\Sdk\Shop\GuestCustomer;
 use Avaro\Sdk\Shop\Line;
 use Avaro\Sdk\Shop\OrderRequest;
 use Avaro\Sdk\Shop\PriceDisplay;
 use Avaro\Sdk\Shop\QuoteRequest;
 use Avaro\Sdk\Tests\Support\Fixtures;
 use InvalidArgumentException;
-use LogicException;
 
 final class ShopTest extends TestCase
 {
@@ -124,11 +125,56 @@ final class ShopTest extends TestCase
         }
     }
 
-    public function testAQuoteNeedsACustomer(): void
+    public function testAQuoteWithoutACustomerIsAGuestsQuote(): void
     {
-        $this->expectException(LogicException::class);
+        $this->http->fixture('quote');
 
-        $this->avaro()->shop()->quotes()->create(new QuoteRequest([new Line('123', 12)]));
+        $this->avaro()->shop()->quotes()->create(new QuoteRequest([new Line('500', 2, amount: 2500)]));
+
+        self::assertFalse($this->http->last()->hasHeader('X-Customer-Token'));
+        self::assertSame([['productId' => '500', 'quantity' => 2, 'amount' => 2500]], $this->http->lastJson()['lines']);
+    }
+
+    public function testAVoucherProduct(): void
+    {
+        $this->http->fixture('voucher-product');
+
+        $voucher = $this->avaro()->shop()->products()->get('500')->voucher;
+
+        self::assertSame([2500, 5000, 10000], $voucher?->amounts);
+        self::assertTrue($voucher->allows(5000));
+        self::assertTrue($voucher->allows(3333), 'A free amount within min and max.');
+        self::assertFalse($voucher->allows(999));
+        self::assertFalse($voucher->allows(50001));
+    }
+
+    public function testAGuestOrdersAndPaysOnline(): void
+    {
+        $this->http->fixture('placed-order', 201)->fixture('payment')->answer(409, ['type' => 'https://app.avaro.test/rest/v3/problems/payment-not-completed', 'title' => 'Not approved yet', 'status' => 409, 'payment' => ['method' => 'Paypal', 'status' => 'Pending', 'redirectUrl' => 'https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T', 'instructions' => null, 'reference' => null]]);
+        $orders = $this->avaro()->shop()->orders();
+        $guest = new GuestCustomer('Berg', 'kim@example.test', 'Gartenstraße', '20095', 'Hamburg', firstName: 'Kim', salutation: 'Ms', houseNumber: '1');
+        $order = new OrderRequest([new Line('500', 1, amount: 12500)], 'Pickup', 'Paypal', [], 12500, customer: $guest, returnUrl: 'https://shop.example/kasse/zurueck', cancelUrl: 'https://shop.example/kasse');
+
+        $placed = $orders->place($order, 'checkout-0005');
+
+        self::assertFalse($this->http->last()->hasHeader('X-Customer-Token'));
+        self::assertSame(['salutation' => 'Ms', 'firstName' => 'Kim', 'lastName' => 'Berg', 'street' => 'Gartenstraße', 'houseNumber' => '1', 'postalCode' => '20095', 'city' => 'Hamburg', 'country' => 'DE', 'email' => 'kim@example.test'], $this->http->lastJson()['customer']);
+        self::assertSame('https://shop.example/kasse/zurueck', $this->http->lastJson()['returnUrl']);
+        self::assertTrue($placed->payment->pending());
+        self::assertSame('https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T', $placed->payment->redirectUrl);
+
+        $paid = $orders->completePayment($placed->order->id, ['token' => '5O190127TN364715T', 'PayerID' => 'ABC']);
+        self::assertSame('/rest/v3/shop/orders/01JC90A1B2C3D4E5F6G7H8J9K0/payment/complete', $this->http->last()->getUri()->getPath());
+        self::assertSame(['token' => '5O190127TN364715T', 'PayerID' => 'ABC'], $this->http->lastJson());
+        self::assertTrue($paid->paid());
+        self::assertSame('3C679366HH908993F', $paid->reference);
+
+        try {
+            $orders->payment($placed->order->id);
+            self::fail('No exception.');
+        } catch (PaymentNotCompleted $error) {
+            self::assertSame('Pending', $error->payment?->status);
+        }
     }
 
     public function testAQuote(): void
@@ -148,14 +194,16 @@ final class ShopTest extends TestCase
 
     public function testPlacingAnOrder(): void
     {
-        $this->http->fixture('order-summary', 201)->fixture('order-summary', 200);
+        $this->http->fixture('placed-order', 201)->fixture('placed-order', 200);
         $orders = $this->avaro()->withCustomer('avc_1')->shop()->orders();
         $order = new OrderRequest([new Line('123', 12)], 'OwnDelivery', 'Invoice', [new Consent('Terms', '2026-10-01')], 15986, reference: 'Frühjahr');
 
         $placed = $orders->place($order, 'checkout-0001');
 
         self::assertFalse($placed->repeated);
-        self::assertSame('A-2026-0815', $placed->order->number);
+        self::assertSame('A-2026-0816', $placed->order->number);
+        self::assertSame('avc_1', $this->http->last()->getHeaderLine('X-Customer-Token'));
+        self::assertArrayNotHasKey('customer', $this->http->lastJson());
         self::assertSame('checkout-0001', $this->http->last()->getHeaderLine('Idempotency-Key'));
         self::assertSame(['gross' => 15986], $this->http->lastJson()['expectedTotal']);
         self::assertSame([['key' => 'Terms', 'version' => '2026-10-01']], $this->http->lastJson()['consents']);
