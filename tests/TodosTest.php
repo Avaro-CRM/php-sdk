@@ -202,6 +202,34 @@ final class TodosTest extends TestCase
         self::assertSame(['address' => ['reference' => ['system' => 'ExamplePlatform', 'externalId' => 'x']]], Changes::new()->address(new AddressReference('ExamplePlatform', 'x'))->toArray());
     }
 
+    public function testQueuesAreReadFilteredAssignedAndCleared(): void
+    {
+        $id = '01JD2Q6R8Y4V8N3K5T7W9X1Z2A';
+        $queue = ['id' => $id, 'name' => 'Rückrufe', 'archived' => false];
+        $todo = ['queue' => $queue] + Fixtures::load('todo');
+        $this->http
+            ->answer(200, ['data' => [$queue]])
+            ->answer(200, ['data' => [$todo], 'next' => null])
+            ->answer(200, Fixtures::load('todo-summary'))
+            ->answer(201, $todo)
+            ->answer(200, ['queue' => null] + $todo);
+        $module = $this->avaro()->todos();
+        $todos = $module->todos();
+
+        self::assertSame($id, $module->queues()[0]->id);
+        self::assertSame('/rest/v3/todos/queues', $this->http->last()->getUri()->getPath());
+        self::assertSame('Rückrufe', $todos->list(queueId: $id)->items[0]->queue?->name);
+        parse_str($this->http->last()->getUri()->getQuery(), $listQuery);
+        self::assertSame($id, $listQuery['queueId']);
+        $todos->summary(queueId: $id);
+        parse_str($this->http->last()->getUri()->getQuery(), $summaryQuery);
+        self::assertSame($id, $summaryQuery['queueId']);
+        $created = $todos->create(new NewTodo('Rückruf', queueId: $id));
+        self::assertSame($id, $this->http->lastJson()['queueId']);
+        self::assertNull($todos->update($created->todo->id, Changes::new()->queue(null))->queue);
+        self::assertSame(['queueId' => null], $this->http->lastJson());
+    }
+
     public function testAssignees(): void
     {
         $this->http->answer(200, ['data' => [['id' => '53', 'name' => 'Mara Stein', 'references' => []]], 'next' => null]);

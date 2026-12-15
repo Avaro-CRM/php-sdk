@@ -46,6 +46,7 @@ final class TodoList extends Resource
         ?string $sort = null,
         ?int $limit = null,
         ?string $cursor = null,
+        ?string $queueId = null,
     ): Page {
         $data = $this->transport->send('GET', '/todos/todos', [
             'assignee' => $assignee,
@@ -62,6 +63,7 @@ final class TodoList extends Resource
             'sort' => $sort,
             'limit' => $limit,
             'cursor' => $cursor,
+            'queueId' => $queueId,
         ])->data();
 
         return new Page(array_map(static fn($item): Todo => Todo::fromData($item), $data->list('data')), $data->optString('next'));
@@ -80,11 +82,12 @@ final class TodoList extends Resource
         string|ExternalReference|AddressReference|null $address = null,
         ?string $sourceKey = null,
         int $limit = 100,
+        ?string $queueId = null,
     ): Generator {
         $cursor = null;
 
         do {
-            $page = $this->list($assignee, $status, $dueFrom, $dueTo, address: $address, sourceKey: $sourceKey, limit: $limit, cursor: $cursor);
+            $page = $this->list($assignee, $status, $dueFrom, $dueTo, address: $address, sourceKey: $sourceKey, limit: $limit, cursor: $cursor, queueId: $queueId);
 
             foreach ($page->items as $todo) {
                 yield $todo;
@@ -97,9 +100,9 @@ final class TodoList extends Resource
     /**
      * @param ?string $today reference date (Y-m-d); today in the tenant's time zone when null
      */
-    public function summary(string $assignee = self::ME, ?string $today = null): Summary
+    public function summary(string $assignee = self::ME, ?string $today = null, ?string $queueId = null): Summary
     {
-        return Summary::fromData($this->transport->send('GET', '/todos/todos/summary', ['assignee' => $assignee, 'today' => $today])->data());
+        return Summary::fromData($this->transport->send('GET', '/todos/todos/summary', ['assignee' => $assignee, 'today' => $today, 'queueId' => $queueId])->data());
     }
 
     /**

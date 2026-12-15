@@ -23,6 +23,14 @@ final class Todos extends Resource
         return new TodoList($this->transport);
     }
 
+    /** @return list<QueueRef> All queues, including archived ones. */
+    public function queues(): array
+    {
+        $data = $this->transport->send('GET', '/todos/queues')->data();
+
+        return array_map(QueueRef::fromData(...), $data->list('data'));
+    }
+
     /**
      * Active members of the tenant a todo can be assigned to, by name.
      *

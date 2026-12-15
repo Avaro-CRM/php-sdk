@@ -76,6 +76,12 @@ final class Changes
     }
 
     /** The Avaro ID of the new assignee; null leaves the todo without one. */
+    /** Assign or clear the optional queue. */
+    public function queue(?string $queueId): self
+    {
+        return $this->with('queueId', $queueId);
+    }
+
     public function assignee(?string $userId): self
     {
         return $this->with('assignee', $userId);

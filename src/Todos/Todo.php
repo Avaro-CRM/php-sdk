@@ -52,6 +52,7 @@ final class Todo
         public readonly bool $canEdit,
         public readonly bool $canDelete,
         public readonly ?string $etag = null,
+        public readonly ?QueueRef $queue = null,
     ) {}
 
     public static function fromData(Data $data, ?string $etag = null): self
@@ -62,6 +63,7 @@ final class Todo
         $contact = $data->optData('contact');
         $source = $data->optData('source');
         $permissions = $data->data('permissions');
+        $queue = $data->optData('queue');
 
         return new self(
             $data->string('id'),
@@ -86,6 +88,7 @@ final class Todo
             $permissions->bool('edit'),
             $permissions->bool('delete'),
             $etag,
+            $queue === null ? null : QueueRef::fromData($queue),
         );
     }
 
