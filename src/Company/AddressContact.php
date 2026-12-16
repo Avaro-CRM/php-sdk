@@ -16,12 +16,15 @@ use Avaro\Sdk\Model\Data;
  * trash are listed. id is the public ID of the contact in Avaro; position is
  * the job position, e.g. Geschäftsführung. externalId is the ID of the
  * contact in the client's own system (see Addresses::provisionContact()),
- * null when it has none; IDs of other systems are never shown.
+ * null when it has none; IDs of other systems are never shown. roles are the
+ * keys of the contact roles it holds at the address in the client's system,
+ * e.g. ['Main'] (see Address::$contactRoles).
  */
 final class AddressContact
 {
     /**
      * @param list<AddressContactField> $fields
+     * @param list<string>              $roles
      */
     public function __construct(
         public readonly string $id,
@@ -31,7 +34,14 @@ final class AddressContact
         public readonly ?string $position,
         public readonly array $fields = [],
         public readonly ?string $externalId = null,
+        public readonly array $roles = [],
     ) {}
+
+    /** Whether the contact holds the role with this key, e.g. Main. */
+    public function hasRole(string $role): bool
+    {
+        return \in_array($role, $this->roles, true);
+    }
 
     /** First and last name, e.g. "Erika Muster"; the title is left out. Empty when neither is known. */
     public function name(): string
@@ -61,7 +71,10 @@ final class AddressContact
         return array_values(array_filter($this->fields, fn(AddressContactField $field) => $field->type === $type));
     }
 
-    public static function fromData(Data $data): self
+    /**
+     * @param list<string> $roles keys of the contact roles it holds
+     */
+    public static function fromData(Data $data, array $roles = []): self
     {
         return new self(
             $data->string('id'),
@@ -71,6 +84,7 @@ final class AddressContact
             $data->optString('position'),
             array_map(AddressContactField::fromData(...), $data->optList('fields') ?? []),
             $data->optString('externalId'),
+            $roles,
         );
     }
 

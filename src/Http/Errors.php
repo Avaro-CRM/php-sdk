@@ -8,9 +8,11 @@ declare(strict_types=1);
 
 namespace Avaro\Sdk\Http;
 
+use Avaro\Sdk\Company\AddressContactRole;
 use Avaro\Sdk\Exception\AvaroException;
 use Avaro\Sdk\Exception\BadRequest;
 use Avaro\Sdk\Exception\Conflict;
+use Avaro\Sdk\Exception\ContactRoleChanged;
 use Avaro\Sdk\Exception\FieldError;
 use Avaro\Sdk\Exception\Forbidden;
 use Avaro\Sdk\Exception\Gone;
@@ -119,8 +121,20 @@ final class Errors
             'payment-not-completed' => new PaymentNotCompleted($problem, self::payment($data)),
             'user-link-requested' => new UserLinkRequested($problem),
             'user-link-rejected' => new UserLinkRejected($problem),
+            'role-changed' => new ContactRoleChanged($problem, self::contactRole($data)),
             default => new Conflict($problem, $quote, $stayQuote, $event),
         };
+    }
+
+    private static function contactRole(Data $data): ?AddressContactRole
+    {
+        try {
+            $current = $data->optData('current');
+
+            return null === $current ? null : AddressContactRole::fromData($current);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private static function payment(Data $data): ?Payment

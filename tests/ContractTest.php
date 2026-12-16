@@ -63,6 +63,8 @@ final class ContractTest extends Base
         ['GET', '/company/address-fields', 'company'],
         ['GET', '/company/address-fields/{field}/tags', 'company'],
         ['PUT', '/company/address-fields/by-external-id/{system}/{field}/tags', 'company'],
+        ['PUT', '/company/contact-roles/by-external-id/{system}/{role}', 'company'],
+        ['PUT', '/company/addresses/by-external-id/{system}/{externalId}/contact-roles/{role}', 'company'],
         ['GET', '/company/users/by-external-id/{system}/{externalId}', 'company'],
         ['PUT', '/company/users/by-external-id/{system}/{externalId}', 'company'],
         ['GET', '/todos/todos', 'todos'],
@@ -106,6 +108,8 @@ final class ContractTest extends Base
         'company-address-contact' => 'company.yaml#/components/schemas/AddressContact',
         'company-address-field' => 'company.yaml#/components/schemas/AddressFieldDefinition',
         'company-external-tag-field' => 'company.yaml#/components/schemas/ExternalTagField',
+        'company-address-contact-role' => 'company.yaml#/components/schemas/AddressContactRole',
+        'company-contact-role-definition' => 'company.yaml#/components/schemas/ContactRoleDefinition',
         'crm-activity' => 'crm.yaml#/components/schemas/Activity',
     ];
 

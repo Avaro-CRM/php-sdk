@@ -22,7 +22,9 @@ use Avaro\Sdk\Todos\ExternalReference;
  * specified or the address is no company; provision() never changes it, see
  * Addresses::setTargetAccount(). additionalFields is null unless they were
  * requested (Addresses::get(..., additionalFields: true)); so are contacts,
- * the contact persons from the CRM (Addresses::get(..., contacts: true)).
+ * the contact persons from the CRM (Addresses::get(..., contacts: true)),
+ * and contactRoles, every contact role of the tenant at the address with
+ * its contacts and revision (also with contacts: true).
  */
 final class Address
 {
@@ -36,6 +38,7 @@ final class Address
      * @param list<ExternalReference>    $externalIds
      * @param list<AdditionalField>|null $additionalFields
      * @param list<AddressContact>|null  $contacts
+     * @param list<AddressContactRole>|null $contactRoles
      */
     public function __construct(
         public readonly string $id,
@@ -56,7 +59,20 @@ final class Address
         public readonly ?bool $targetAccount = null,
         public readonly ?array $additionalFields = null,
         public readonly ?array $contacts = null,
+        public readonly ?array $contactRoles = null,
     ) {}
+
+    /** The contact role with this key in the client's system, e.g. Main; null when absent or not requested. */
+    public function contactRole(string $role): ?AddressContactRole
+    {
+        foreach ($this->contactRoles ?? [] as $contactRole) {
+            if ($contactRole->role === $role) {
+                return $contactRole;
+            }
+        }
+
+        return null;
+    }
 
     /** The additional field with this title, e.g. 'KAM-Fit'; null when absent or not requested. */
     public function additionalField(string $title): ?AdditionalField
@@ -72,6 +88,21 @@ final class Address
 
     public static function fromData(Data $data, bool $created = false): self
     {
+        $contactRoles = null === ($roles = $data->optList('contactRoles')) ? null : array_map(AddressContactRole::fromData(...), $roles);
+        $held = [];
+
+        foreach ($contactRoles ?? [] as $contactRole) {
+            $key = $contactRole->role;
+
+            if (null === $key) {
+                continue;
+            }
+
+            foreach ($contactRole->contacts as $holder) {
+                $held[$holder->id][] = $key;
+            }
+        }
+
         return new self(
             $data->string('id'),
             $data->string('name'),
@@ -90,7 +121,8 @@ final class Address
             $created,
             self::optBool($data, 'targetAccount'),
             null === ($fields = $data->optList('additionalFields')) ? null : array_map(AdditionalField::fromData(...), $fields),
-            null === ($contacts = $data->optList('contacts')) ? null : array_map(AddressContact::fromData(...), $contacts),
+            null === ($contacts = $data->optList('contacts')) ? null : array_map(fn(Data $contact) => AddressContact::fromData($contact, $held[$contact->string('id')] ?? []), $contacts),
+            $contactRoles,
         );
     }
 

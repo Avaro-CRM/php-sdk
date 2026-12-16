@@ -8,11 +8,30 @@ version per version of the API.
 
 ### Added
 
+- Contact roles of companies, e.g. the main and the marketing contact,
+  found by their key in the client's system:
+  `company()->addresses()->defineContactRole($system, $role, $title, $single = true)`
+  creates the role the first time or adopts the one titled `$title`
+  (`ContactRoleDefinition`).
+- `Addresses::get(..., contacts: true)` also reads
+  `Company\Address::$contactRoles` (`list<AddressContactRole>`, null
+  when not requested) with `Address::contactRole($role)`: per role its
+  contacts (`AddressContactRoleHolder` with `id` and `externalId`),
+  `revision`, `changedAt` and the author of the last change
+  (`changedByType` `User` or `System`, `changedBySystem`,
+  `changedByUserId`, `changedBy($system)`). `AddressContact::$roles` and
+  `hasRole()` name the keys a contact holds.
+- `Addresses::setContactRole($system, $addressExternalId, $role, ?$contactExternalId, ?int $expectedRevision = null)`
+  sets the contact of a single role or empties it with null and answers
+  the role with its new revision. With a different revision it throws
+  `Exception\ContactRoleChanged` (slug `role-changed`) with the role as
+  it is in `current`. Further conflicts carry the slugs `role-missing`,
+  `role-not-single`, `contact-missing`, `address-deleted`,
+  `address-missing` and `busy`.
 - Task queues via `todos()->queues()`, the `queueId` filter on task lists and
   summaries, and optional queue assignment on create and update.
 - Task phases via `todos()->phases()`, `Todo::$phase`, the `phaseId` filter on
   task lists and summaries, `NewTodo::$phaseId` and `Changes::phase()`.
-
 - Guest orders: `Quotes::create()` and `ShopOrders::place()` work without
   `withCustomer()` on a channel with `Channel::$guestOrders`; the order
   carries a `GuestCustomer`.

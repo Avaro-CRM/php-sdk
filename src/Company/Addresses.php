@@ -17,7 +17,8 @@ use Avaro\Sdk\Http\Resource;
  * nothing more. Afterwards todos find the address by the same reference.
  * provisionContact() does the same for the contact persons of a company;
  * syncExternalTags() aligns the tag list of a tag field the client's system
- * fills.
+ * fills; defineContactRole() and setContactRole() keep contact roles such
+ * as the main contact in step.
  */
 final class Addresses extends Resource
 {
@@ -153,6 +154,49 @@ final class Addresses extends Resource
         $list = array_map(fn(ExternalTag $tag): array => $tag->toArray(), $tags);
 
         $this->transport->send('PUT', '/company/address-fields/by-external-id/' . self::segment($system) . '/' . self::segment($field) . '/tags', json: ['title' => $title, 'tags' => $list]);
+    }
+
+    /**
+     * Defines a contact role of addresses by its key in the client's
+     * system, e.g. Main for the main contact: the role with the key, the
+     * first time the one role titled $title (adopted) or a new one. A
+     * changed title or single is written to the role. Calling it again
+     * changes nothing more. system must be the client's external system;
+     * the client needs company.addresses:write and an Avaro user.
+     *
+     * @throws \Avaro\Sdk\Exception\Conflict         with slug role-ambiguous (another role carries the title) or
+     *                                               role-not-single (an address has several contacts in the role)
+     * @throws \Avaro\Sdk\Exception\Forbidden        with slug foreign-system, external-system-required, client-user-required or missing-scope
+     * @throws \Avaro\Sdk\Exception\ValidationFailed when the title is empty or longer than 100 characters
+     */
+    public function defineContactRole(string $system, string $role, string $title, bool $single = true): ContactRoleDefinition
+    {
+        $result = $this->transport->send('PUT', '/company/contact-roles/by-external-id/' . self::segment($system) . '/' . self::segment($role), json: ['title' => $title, 'single' => $single]);
+
+        return ContactRoleDefinition::fromData($result->data(), 201 === $result->status);
+    }
+
+    /**
+     * Sets the contact person of a single contact role at a company, both by
+     * their IDs in the client's system, or empties the role with null. The
+     * contact must be linked (provisionContact()), active and belong to the
+     * company. With $expectedRevision the role must still have that revision
+     * (0 for a role never set); else ContactRoleChanged carries the role as
+     * it is. Without it the role is written whatever its revision. Setting
+     * the contact the role already has changes nothing. Answers the role
+     * with its new revision.
+     *
+     * @throws \Avaro\Sdk\Exception\ContactRoleChanged when the revision differs; current holds the role as it is
+     * @throws \Avaro\Sdk\Exception\Conflict           with slug role-missing (define the role first), role-not-single,
+     *                                                 contact-missing, address-deleted, address-missing or busy (try again)
+     * @throws \Avaro\Sdk\Exception\Forbidden          with slug foreign-system, external-system-required, client-user-required or missing-scope
+     * @throws \Avaro\Sdk\Exception\NotFound           when the company has no such external ID
+     */
+    public function setContactRole(string $system, string $addressExternalId, string $role, ?string $contactExternalId, ?int $expectedRevision = null): AddressContactRole
+    {
+        $body = ['contactExternalId' => $contactExternalId] + (null === $expectedRevision ? [] : ['expectedRevision' => $expectedRevision]);
+
+        return AddressContactRole::fromData($this->transport->send('PUT', self::path($system, $addressExternalId) . '/contact-roles/' . self::segment($role), json: $body)->data());
     }
 
     /** @return array<string, string> */

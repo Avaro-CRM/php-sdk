@@ -1,0 +1,18 @@
+{
+    "role": "Main",
+    "title": "Hauptkontakt",
+    "single": true,
+    "contacts": [
+        {
+            "id": "contact-public-7",
+            "externalId": "01HXC0USER0000000000000000"
+        }
+    ],
+    "revision": 4,
+    "changedAt": "2026-12-16T10:00:00+01:00",
+    "changedBy": {
+        "type": "System",
+        "system": "ExamplePlatform",
+        "userId": null
+    }
+}

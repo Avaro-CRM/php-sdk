@@ -81,6 +81,66 @@
             "fields": []
         }
     ],
+    "contactRoles": [
+        {
+            "role": "Main",
+            "title": "Hauptkontakt",
+            "single": true,
+            "contacts": [
+                {
+                    "id": "contact-public-7",
+                    "externalId": "01HXC0USER0000000000000000"
+                }
+            ],
+            "revision": 3,
+            "changedAt": "2026-12-16T09:30:00+01:00",
+            "changedBy": {
+                "type": "System",
+                "system": "ExamplePlatform",
+                "userId": null
+            }
+        },
+        {
+            "role": "Marketing",
+            "title": "Marketingkontakt",
+            "single": true,
+            "contacts": [],
+            "revision": 2,
+            "changedAt": "2026-12-15T14:00:00+01:00",
+            "changedBy": {
+                "type": "User",
+                "system": null,
+                "userId": "44"
+            }
+        },
+        {
+            "role": null,
+            "title": "Rechnungsprüfung",
+            "single": false,
+            "contacts": [
+                {
+                    "id": "contact-public-8",
+                    "externalId": null
+                }
+            ],
+            "revision": 1,
+            "changedAt": "2026-12-01T08:00:00+01:00",
+            "changedBy": {
+                "type": "User",
+                "system": null,
+                "userId": "44"
+            }
+        },
+        {
+            "role": "Technical",
+            "title": "Technikkontakt",
+            "single": true,
+            "contacts": [],
+            "revision": 0,
+            "changedAt": null,
+            "changedBy": null
+        }
+    ],
     "status": "Active",
     "origin": "Provisioned",
     "externalIds": [

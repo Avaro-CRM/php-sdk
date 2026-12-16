@@ -360,6 +360,43 @@ try {
 }
 ```
 
+#### Contact roles
+
+Contact roles such as the main contact are defined per tenant and found
+by their key in the client's system. `defineContactRole()` creates the
+role the first time (or adopts the one with the title) and is safe to
+call again. With `contacts: true`, `Address::$contactRoles` lists every
+role of the tenant at the company with its contacts, `revision`,
+`changedAt` and author; `AddressContact::$roles` names the keys a
+contact holds.
+
+Each change of a role at a company counts its `revision` up, whether it
+was made in Avaro or through the API. Send the revision last seen as
+`$expectedRevision`: when the role changed meanwhile, `ContactRoleChanged`
+carries the role as it is in `current`, so the later change can win.
+
+```php
+use Avaro\Sdk\Exception\ContactRoleChanged;
+
+$addresses = $avaro->company()->addresses();
+$addresses->defineContactRole('ExamplePlatform', 'Main', 'Hauptkontakt');
+
+$main = $addresses->get('ExamplePlatform', $companyId, contacts: true)->contactRole('Main');
+echo $main?->contactExternalId(), ' revision ', $main?->revision, "\n";
+
+try {
+    $main = $addresses->setContactRole('ExamplePlatform', $companyId, 'Main', $platformUserId, $main?->revision);
+} catch (ContactRoleChanged $changed) {
+    $current = $changed->current; // revision, contactExternalId(), changedAt, changedBy('ExamplePlatform')
+}
+
+$addresses->setContactRole('ExamplePlatform', $companyId, 'Main', null); // empty it
+```
+
+Other conflicts: `role-missing` (define the role first), `role-not-single`,
+`contact-missing` (link the contact with `provisionContact()` first),
+`address-deleted`, `address-missing` and `busy`.
+
 ### CRM activities
 
 With `crm.activities:read`/`crm.activities:write` the client reads the
