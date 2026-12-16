@@ -6,6 +6,8 @@ version per version of the API.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-16
+
 ### Added
 
 - Contact roles of companies, e.g. the main and the marketing contact,
