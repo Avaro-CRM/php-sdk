@@ -259,6 +259,33 @@ final class TodosTest extends TestCase
         self::assertSame(['phaseId' => null], $this->http->lastJson());
     }
 
+    public function testQueuesAndPhasesAreMaintained(): void
+    {
+        $queue = ['id' => '01JD2Q6R8Y4V8N3K5T7W9X1Z2A', 'name' => 'Rückrufe', 'archived' => false];
+        $phase = ['id' => '17', 'name' => 'Neu', 'archived' => false];
+        $this->http
+            ->answer(201, $queue)
+            ->answer(200, ['archived' => true] + $queue)
+            ->answer(201, $phase)
+            ->answer(200, ['name' => 'In Arbeit'] + $phase)
+            ->answer(200, ['data' => [['id' => '18', 'name' => 'Wartet', 'archived' => false], $phase]]);
+        $module = $this->avaro()->todos();
+
+        self::assertSame('Rückrufe', $module->createQueue('Rückrufe')->name);
+        self::assertSame(['name' => 'Rückrufe'], $this->http->lastJson());
+        self::assertSame('POST', $this->http->last()->getMethod());
+        self::assertTrue($module->updateQueue($queue['id'], archived: true)->archived);
+        self::assertSame(['archived' => true], $this->http->lastJson());
+        self::assertSame('/rest/v3/todos/queues/' . $queue['id'], $this->http->last()->getUri()->getPath());
+        self::assertSame('17', $module->createPhase('Neu')->id);
+        self::assertSame('In Arbeit', $module->updatePhase('17', 'In Arbeit')->name);
+        self::assertSame(['name' => 'In Arbeit'], $this->http->lastJson());
+        self::assertSame('PATCH', $this->http->last()->getMethod());
+        self::assertSame(['18', '17'], array_map(static fn($ref) => $ref->id, $module->sortPhases(['18', '17'])));
+        self::assertSame(['ids' => ['18', '17']], $this->http->lastJson());
+        self::assertSame('/rest/v3/todos/phases/order', $this->http->last()->getUri()->getPath());
+    }
+
     public function testAssignees(): void
     {
         $this->http->answer(200, ['data' => [['id' => '53', 'name' => 'Mara Stein', 'references' => []]], 'next' => null]);

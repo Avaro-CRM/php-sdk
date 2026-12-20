@@ -31,6 +31,54 @@ final class Todos extends Resource
         return array_map(QueueRef::fromData(...), $data->list('data'));
     }
 
+    /**
+     * A new active queue. Tenant admins only; a taken name throws
+     * `Exception\Conflict` (slug `name-taken`).
+     */
+    public function createQueue(string $name): QueueRef
+    {
+        return QueueRef::fromData($this->transport->send('POST', '/todos/queues', json: ['name' => $name])->data());
+    }
+
+    /** Rename, archive or reactivate a queue; null leaves a field unchanged. Tenant admins only. */
+    public function updateQueue(string $id, ?string $name = null, ?bool $archived = null): QueueRef
+    {
+        return QueueRef::fromData($this->transport->send('PATCH', '/todos/queues/' . rawurlencode($id),
+            json: self::changes($name, $archived), headers: ['Content-Type' => 'application/merge-patch+json'])->data());
+    }
+
+    /** A new active phase at the end of the order. Tenant admins only. */
+    public function createPhase(string $name): PhaseRef
+    {
+        return PhaseRef::fromData($this->transport->send('POST', '/todos/phases', json: ['name' => $name])->data());
+    }
+
+    /** Rename, archive or reactivate a phase; null leaves a field unchanged. Tenant admins only. */
+    public function updatePhase(string $id, ?string $name = null, ?bool $archived = null): PhaseRef
+    {
+        return PhaseRef::fromData($this->transport->send('PATCH', '/todos/phases/' . rawurlencode($id),
+            json: self::changes($name, $archived), headers: ['Content-Type' => 'application/merge-patch+json'])->data());
+    }
+
+    /**
+     * The new order of all phases, first phase first. Tenant admins only.
+     *
+     * @param list<string> $ids
+     * @return list<PhaseRef>
+     */
+    public function sortPhases(array $ids): array
+    {
+        $data = $this->transport->send('PUT', '/todos/phases/order', json: ['ids' => $ids])->data();
+
+        return array_map(PhaseRef::fromData(...), $data->list('data'));
+    }
+
+    /** @return array{name?: string, archived?: bool} */
+    private static function changes(?string $name, ?bool $archived): array
+    {
+        return array_filter(['name' => $name, 'archived' => $archived], static fn(mixed $value): bool => null !== $value);
+    }
+
     /** @return list<PhaseRef> All phases in their configured order, including archived ones. */
     public function phases(): array
     {
