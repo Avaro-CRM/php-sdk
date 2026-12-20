@@ -6,6 +6,8 @@ version per version of the API.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-20
+
 ### Added
 
 - Maintain task queues and phases as a tenant admin: `todos()->createQueue()`,
