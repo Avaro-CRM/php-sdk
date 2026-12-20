@@ -82,6 +82,12 @@ final class Changes
         return $this->with('queueId', $queueId);
     }
 
+    /** Set or clear the phase; it is kept in the lifecycle history. */
+    public function phase(?string $phaseId): self
+    {
+        return $this->with('phaseId', $phaseId);
+    }
+
     public function assignee(?string $userId): self
     {
         return $this->with('assignee', $userId);

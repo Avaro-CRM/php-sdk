@@ -10,6 +10,8 @@ version per version of the API.
 
 - Task queues via `todos()->queues()`, the `queueId` filter on task lists and
   summaries, and optional queue assignment on create and update.
+- Task phases via `todos()->phases()`, `Todo::$phase`, the `phaseId` filter on
+  task lists and summaries, `NewTodo::$phaseId` and `Changes::phase()`.
 
 - Guest orders: `Quotes::create()` and `ShopOrders::place()` work without
   `withCustomer()` on a channel with `Channel::$guestOrders`; the order

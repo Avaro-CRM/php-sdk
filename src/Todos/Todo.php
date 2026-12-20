@@ -53,6 +53,7 @@ final class Todo
         public readonly bool $canDelete,
         public readonly ?string $etag = null,
         public readonly ?QueueRef $queue = null,
+        public readonly ?PhaseRef $phase = null,
     ) {}
 
     public static function fromData(Data $data, ?string $etag = null): self
@@ -64,6 +65,7 @@ final class Todo
         $source = $data->optData('source');
         $permissions = $data->data('permissions');
         $queue = $data->optData('queue');
+        $phase = $data->optData('phase');
 
         return new self(
             $data->string('id'),
@@ -89,6 +91,7 @@ final class Todo
             $permissions->bool('delete'),
             $etag,
             $queue === null ? null : QueueRef::fromData($queue),
+            $phase === null ? null : PhaseRef::fromData($phase),
         );
     }
 

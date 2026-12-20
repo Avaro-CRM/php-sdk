@@ -31,6 +31,14 @@ final class Todos extends Resource
         return array_map(QueueRef::fromData(...), $data->list('data'));
     }
 
+    /** @return list<PhaseRef> All phases in their configured order, including archived ones. */
+    public function phases(): array
+    {
+        $data = $this->transport->send('GET', '/todos/phases')->data();
+
+        return array_map(PhaseRef::fromData(...), $data->list('data'));
+    }
+
     /**
      * Active members of the tenant a todo can be assigned to, by name.
      *

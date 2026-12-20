@@ -32,6 +32,7 @@ final class NewTodo
         public readonly string|ExternalReference|null $contact = null,
         public readonly ?string $sourceKey = null,
         public readonly ?string $queueId = null,
+        public readonly ?string $phaseId = null,
     ) {}
 
     /**
@@ -52,6 +53,7 @@ final class NewTodo
             'contact' => Changes::selector($this->contact),
             'sourceKey' => $this->sourceKey,
             'queueId' => $this->queueId,
+            'phaseId' => $this->phaseId,
         ], static fn(mixed $value): bool => null !== $value);
     }
 }

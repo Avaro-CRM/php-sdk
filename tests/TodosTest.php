@@ -230,6 +230,35 @@ final class TodosTest extends TestCase
         self::assertSame(['queueId' => null], $this->http->lastJson());
     }
 
+    public function testPhasesAreReadFilteredSetAndCleared(): void
+    {
+        $phase = ['id' => '17', 'name' => 'In Bearbeitung', 'archived' => false];
+        $todo = ['phase' => $phase] + Fixtures::load('todo');
+        $this->http
+            ->answer(200, ['data' => [$phase, ['id' => '18', 'name' => 'Wartet', 'archived' => true]]])
+            ->answer(200, ['data' => [$todo], 'next' => null])
+            ->answer(200, Fixtures::load('todo-summary'))
+            ->answer(201, $todo)
+            ->answer(200, ['phase' => null] + $todo);
+        $module = $this->avaro()->todos();
+        $todos = $module->todos();
+
+        $phases = $module->phases();
+        self::assertSame('17', $phases[0]->id);
+        self::assertTrue($phases[1]->archived);
+        self::assertSame('/rest/v3/todos/phases', $this->http->last()->getUri()->getPath());
+        self::assertSame('In Bearbeitung', $todos->list(phaseId: '17')->items[0]->phase?->name);
+        parse_str($this->http->last()->getUri()->getQuery(), $listQuery);
+        self::assertSame('17', $listQuery['phaseId']);
+        $todos->summary(phaseId: '17');
+        parse_str($this->http->last()->getUri()->getQuery(), $summaryQuery);
+        self::assertSame('17', $summaryQuery['phaseId']);
+        $created = $todos->create(new NewTodo('Rückruf', phaseId: '17'));
+        self::assertSame('17', $this->http->lastJson()['phaseId']);
+        self::assertNull($todos->update($created->todo->id, Changes::new()->phase(null))->phase);
+        self::assertSame(['phaseId' => null], $this->http->lastJson());
+    }
+
     public function testAssignees(): void
     {
         $this->http->answer(200, ['data' => [['id' => '53', 'name' => 'Mara Stein', 'references' => []]], 'next' => null]);

@@ -47,6 +47,7 @@ final class TodoList extends Resource
         ?int $limit = null,
         ?string $cursor = null,
         ?string $queueId = null,
+        ?string $phaseId = null,
     ): Page {
         $data = $this->transport->send('GET', '/todos/todos', [
             'assignee' => $assignee,
@@ -64,6 +65,7 @@ final class TodoList extends Resource
             'limit' => $limit,
             'cursor' => $cursor,
             'queueId' => $queueId,
+            'phaseId' => $phaseId,
         ])->data();
 
         return new Page(array_map(static fn($item): Todo => Todo::fromData($item), $data->list('data')), $data->optString('next'));
@@ -83,11 +85,12 @@ final class TodoList extends Resource
         ?string $sourceKey = null,
         int $limit = 100,
         ?string $queueId = null,
+        ?string $phaseId = null,
     ): Generator {
         $cursor = null;
 
         do {
-            $page = $this->list($assignee, $status, $dueFrom, $dueTo, address: $address, sourceKey: $sourceKey, limit: $limit, cursor: $cursor, queueId: $queueId);
+            $page = $this->list($assignee, $status, $dueFrom, $dueTo, address: $address, sourceKey: $sourceKey, limit: $limit, cursor: $cursor, queueId: $queueId, phaseId: $phaseId);
 
             foreach ($page->items as $todo) {
                 yield $todo;
@@ -100,9 +103,9 @@ final class TodoList extends Resource
     /**
      * @param ?string $today reference date (Y-m-d); today in the tenant's time zone when null
      */
-    public function summary(string $assignee = self::ME, ?string $today = null, ?string $queueId = null): Summary
+    public function summary(string $assignee = self::ME, ?string $today = null, ?string $queueId = null, ?string $phaseId = null): Summary
     {
-        return Summary::fromData($this->transport->send('GET', '/todos/todos/summary', ['assignee' => $assignee, 'today' => $today, 'queueId' => $queueId])->data());
+        return Summary::fromData($this->transport->send('GET', '/todos/todos/summary', ['assignee' => $assignee, 'today' => $today, 'queueId' => $queueId, 'phaseId' => $phaseId])->data());
     }
 
     /**
