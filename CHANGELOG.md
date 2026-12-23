@@ -6,6 +6,8 @@ version per version of the API.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-23
+
 ### Added
 
 - Correct and delete notes and calls: `crm()->activities()->update()` and
