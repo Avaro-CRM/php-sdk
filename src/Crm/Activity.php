@@ -17,7 +17,8 @@ use DateTimeImmutable;
 /**
  * An activity of an address. type is Note, PhoneCall, Meeting (visit),
  * Email or CalendarEntry, more may follow. origin is Manual (in Avaro), Api,
- * HubSpot, Email or CalendarEvent. text is plain text; escape it on display.
+ * HubSpot, Email or CalendarEvent. text is in textFormat, Activities::PLAIN or
+ * MARKDOWN (null from servers that do not send it yet); escape it on display.
  */
 final class Activity
 {
@@ -42,6 +43,9 @@ final class Activity
         public readonly ?string $sourceKey,
         public readonly bool $canEdit,
         public readonly bool $canDelete,
+        public readonly ?DateTimeImmutable $editedAt = null,
+        public readonly ?string $revision = null,
+        public readonly ?string $textFormat = null,
     ) {}
 
     public static function fromData(Data $data): self
@@ -68,6 +72,9 @@ final class Activity
             $data->optString('sourceKey'),
             $permissions->bool('edit', false),
             $permissions->bool('delete', false),
+            $data->optDateTime('editedAt'),
+            $data->optString('revision'),
+            $data->optString('textFormat'),
         );
     }
 }

@@ -19,6 +19,7 @@ use DateTimeInterface;
  * reference, the address also an AddressReference with customer number.
  * occurredAt is now when null and never in the future. sourceKey names the
  * event of the caller: the same key records nothing a second time.
+ * textFormat is Activities::PLAIN when null, else Activities::MARKDOWN.
  */
 final class NewActivity
 {
@@ -34,11 +35,12 @@ final class NewActivity
         public readonly ?string $callStatus = null,
         public readonly ?string $callOutcome = null,
         public readonly ?string $sourceKey = null,
+        public readonly ?string $textFormat = null,
     ) {}
 
-    public static function note(string|ExternalReference|AddressReference $address, string $text, ?string $sourceKey = null): self
+    public static function note(string|ExternalReference|AddressReference $address, string $text, ?string $sourceKey = null, ?string $textFormat = null): self
     {
-        return new self($address, $text, sourceKey: $sourceKey);
+        return new self($address, $text, sourceKey: $sourceKey, textFormat: $textFormat);
     }
 
     /**
@@ -55,8 +57,9 @@ final class NewActivity
         ?DateTimeInterface $occurredAt = null,
         string|ExternalReference|null $contact = null,
         ?string $sourceKey = null,
+        ?string $textFormat = null,
     ): self {
-        return new self($address, $text, Activities::PHONE_CALL, null, $contact, $occurredAt, $direction, $durationSeconds, $status, $outcome, $sourceKey);
+        return new self($address, $text, Activities::PHONE_CALL, null, $contact, $occurredAt, $direction, $durationSeconds, $status, $outcome, $sourceKey, $textFormat);
     }
 
     /**
@@ -72,6 +75,7 @@ final class NewActivity
             'contact' => Changes::selector($this->contact),
             'title' => $this->title,
             'text' => $this->text,
+            'textFormat' => $this->textFormat,
             'occurredAt' => Changes::time($this->occurredAt),
             'direction' => $this->direction,
             'call' => [] === $call ? null : $call,

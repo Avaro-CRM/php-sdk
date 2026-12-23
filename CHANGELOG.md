@@ -6,6 +6,14 @@ version per version of the API.
 
 ## [Unreleased]
 
+### Added
+
+- Correct and delete notes and calls: `crm()->activities()->update()` and
+  `delete()` with the `Activity::$revision` read before; `Activity::$editedAt`.
+- Format of the text of an activity: `Activity::$textFormat`, `textFormat` in
+  `NewActivity`, its `note()` and `phoneCall()`, and in the patch of
+  `update()` (`Activities::PLAIN`, `Activities::MARKDOWN`).
+
 ## [1.8.0] - 2026-12-20
 
 ### Added

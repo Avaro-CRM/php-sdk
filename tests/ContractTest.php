@@ -77,6 +77,8 @@ final class ContractTest extends Base
         ['GET', '/crm/activities', 'crm'],
         ['POST', '/crm/activities', 'crm'],
         ['GET', '/crm/activities/{activity}', 'crm'],
+        ['PATCH', '/crm/activities/{activity}', 'crm'],
+        ['DELETE', '/crm/activities/{activity}', 'crm'],
     ];
 
     /** Fixtures and the schema they follow. */

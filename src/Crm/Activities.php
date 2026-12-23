@@ -28,6 +28,10 @@ final class Activities extends Resource
     /** An imported meeting; only read. */
     public const CALENDAR_ENTRY = 'CalendarEntry';
 
+    /** Text formats; crm.yaml describes the Markdown subset. */
+    public const PLAIN = 'Plain';
+    public const MARKDOWN = 'Markdown';
+
     /**
      * Newest first. The text of each entry is cut after 2,000 characters;
      * get() has the whole text.
@@ -41,10 +45,7 @@ final class Activities extends Resource
      */
     public function list(string|ExternalReference|AddressReference $address, array $types = [], ?int $limit = null, ?string $cursor = null): Page
     {
-        $data = $this->transport->send('GET', '/crm/activities', [
-            'address' => \is_string($address) ? $address : null,
-            'addressReference' => $address instanceof ExternalReference ? $address->toString() : ($address instanceof AddressReference ? $address->reference()->toString() : null),
-            'addressCustomerNumber' => $address instanceof AddressReference ? $address->customerNumber : null,
+        $data = $this->transport->send('GET', '/crm/activities', self::addressQuery($address) + [
             'type' => [] === $types ? null : implode(',', $types),
             'limit' => $limit,
             'cursor' => $cursor,
@@ -95,5 +96,37 @@ final class Activities extends Resource
         $result = $this->transport->send('POST', '/crm/activities', json: $activity->toArray());
 
         return new CreatedActivity(Activity::fromData($result->data()), 201 === $result->status);
+    }
+
+    /**
+     * Correct a note or call. Omit textFormat or direction to retain it,
+     * send direction null to clear it.
+     *
+     * @param array{text: string, textFormat?: string, direction?: ?string} $patch
+     *
+     * @throws \Avaro\Sdk\Exception\Conflict when the revision has changed
+     */
+    public function update(string $id, string|ExternalReference|AddressReference $address, string $expectedRevision, array $patch): Activity
+    {
+        $query = self::addressQuery($address) + ['expectedRevision' => $expectedRevision];
+
+        return Activity::fromData($this->transport->send('PATCH', '/crm/activities/' . self::segment($id), $query, $patch)->data());
+    }
+
+    /** @throws \Avaro\Sdk\Exception\Conflict when the revision has changed */
+    public function delete(string $id, string|ExternalReference|AddressReference $address, string $expectedRevision): void
+    {
+        $query = self::addressQuery($address) + ['expectedRevision' => $expectedRevision];
+        $this->transport->send('DELETE', '/crm/activities/' . self::segment($id), $query);
+    }
+
+    /** @return array<string, ?string> */
+    private static function addressQuery(string|ExternalReference|AddressReference $address): array
+    {
+        return [
+            'address' => \is_string($address) ? $address : null,
+            'addressReference' => $address instanceof ExternalReference ? $address->toString() : ($address instanceof AddressReference ? $address->reference()->toString() : null),
+            'addressCustomerNumber' => $address instanceof AddressReference ? $address->customerNumber : null,
+        ];
     }
 }

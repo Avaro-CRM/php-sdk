@@ -413,6 +413,7 @@ foreach ($page->items as $activity) {
 }
 $activities->create(NewActivity::note($company, 'Möchte zwei Standorte anbinden.', 'Note:' . $noteId));
 $activities->create(NewActivity::phoneCall($company, 'Rückruf vereinbart.', 'Outgoing', 125, Call::COMPLETED));
+$activities->create(NewActivity::note($company, 'Will **nach der Saison** wechseln.', textFormat: Activities::MARKDOWN));
 ```
 
 ## Errors
